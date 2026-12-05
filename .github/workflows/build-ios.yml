@@ -1,0 +1,61 @@
+name: Build WordAI for iOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 120
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          brew install autoconf automake libtool pkg-config
+          python -m pip install --upgrade pip
+          python -m pip install kivy-ios Cython
+
+      - name: Build Kivy for iOS
+        run: |
+          toolchain build python3 kivy
+
+      - name: Create Xcode project
+        run: |
+          mkdir -p app_source
+          cp main.py engine.py word_data.py app_source/
+          toolchain create WordAI "$PWD/app_source"
+
+      - name: Build iPhone application
+        run: |
+          xcodebuild \
+            -project WordAI-ios/WordAI.xcodeproj \
+            -scheme WordAI \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Create IPA package
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP_PATH"
+          cp -R "$APP_PATH" Payload/
+          zip -qry WordAI.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordAI-iOS
+          path: WordAI.ipa
