@@ -33,11 +33,15 @@ jobs:
           cp main.py engine.py word_data.py app_source/
           toolchain create WordAI "$PWD/app_source"
 
+      - name: Check Xcode schemes
+        run: |
+          xcodebuild -list -project wordai-ios/wordai.xcodeproj
+
       - name: Build iPhone application
         run: |
           xcodebuild \
-            -project WordAI-ios/WordAI.xcodeproj \
-            -scheme WordAI \
+            -project wordai-ios/wordai.xcodeproj \
+            -scheme wordai \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
